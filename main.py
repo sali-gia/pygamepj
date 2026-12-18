@@ -63,6 +63,7 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        # 난이도는 유지하고, 새 판의 경과 시간만 다시 계산한다.
         self.round_started_ms = pygame.time.get_ticks()
 
     # ---------------- 입력 ----------------
@@ -73,6 +74,7 @@ class Game:
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
             elif event.type == SPAWN_ENEMY and not self.game_over:
+                # 현재 속도 범위는 지금 생성하는 적에게 적용한다.
                 enemy = Enemy(*self.enemy_speed_range())
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
@@ -110,8 +112,10 @@ class Game:
     def enemy_speed_range(self):
         """현재 판의 경과 시간에 맞는 새 적의 속도 범위를 반환한다."""
         elapsed_ms = pygame.time.get_ticks() - self.round_started_ms
+        # 15초가 모두 지난 구간마다 속도를 한 단계씩 올린다.
         steps = elapsed_ms // ENEMY_SPEED_STEP_MS
         speed_step, max_bonus = ENEMY_SPEED_SCALING[self.difficulty]
+        # 난이도별 누적 증가량 상한을 적용한다.
         bonus = min(steps * speed_step, max_bonus)
         return ENEMY_SPEED_MIN + bonus, ENEMY_SPEED_MAX + bonus
 
