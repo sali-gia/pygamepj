@@ -68,6 +68,7 @@ class Game:
 
         #Issue : 보완[발사쿨타임]
         #last_shot_ms는 마지막으로 총알을 쏜 시간을 기록하는 변수
+        # None이면 이 판의 발사 기록이 없어 첫 발을 바로 허용한다.
         self.last_shot_ms = None
 
     # ---------------- 입력 ----------------
@@ -104,6 +105,7 @@ class Game:
                             if bullet is not None:
                                 self.bullets.add(bullet)
                                 self.all_sprites.add(bullet)
+                                # 실제 발사 시각만 기록해 연타로 쿨타임이 늘어나지 않게 한다.
                                 self.last_shot_ms = now
                 # TODO(F5): 게임 오버 상태에서 R 키를 누르면 self.reset() 으로 새 판을 시작할 것.
                     if event.key == pygame.K_r and self.game_over:
