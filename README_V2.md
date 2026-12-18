@@ -48,11 +48,11 @@ python main.py
 PR #3 - 발사 쿨타임 적용
 
 - 관련 이슈/PR: 이슈 #1, PR #3
-- 달라진 기능 및 동작: 'FIRE\_COOLDOWN\_MS'와 'last\_shot\_ms'를 추가하고 'try\_fire()' 로 250ms 미만 연사를 차단하며, 첫 발은 즉시 허용하고 연타로 쿨타임이 늘어나지 않도록 처리
+- 달라진 기능 및 동작: `FIRE_COOLDOWN_MS`와 `last_shot_ms`를 추가하고 `try_fire()` 로 250ms 미만 연사를 차단하며, 첫 발은 즉시 허용하고 연타로 쿨타임이 늘어나지 않도록 처리
 
 
 
 PR #4 - 난이도 선택 및 속도 스케일링
 
 - 관련 이슈/PR: 이슈 #2, PR #4
-- 달라진 기능 및 동작: 시작 화면에서 '1' · '2' 로 'Normal' / 'Hard' 를 선택하고, 'handle\_title\_event()', 'enemy\_speed\_range()', 'ENEMY\_SPEED\_SCALING' 을 통해 경과 시간('ENEMY\_SPEED\_STEP\_MS')에 따라 적 속도 범위가 단계적으로 증가하며 게임 오버 시 'R'로 시작 화면에 복귀
+- 달라진 기능 및 동작: 시작 화면에서 `1` · `2` 로 `Normal` / `Hard` 를 선택하고, `handle_title_event()`, `enemy_speed_range()`, `ENEMY_SPEED_SCALING` 을 통해 경과 시간(`ENEMY_SPEED_STEP_MS`)에 따라 적 속도 범위가 단계적으로 증가하며 게임 오버 시 `R`로 시작 화면에 복귀
