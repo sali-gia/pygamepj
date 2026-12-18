@@ -91,9 +91,8 @@ class Game:
                         if bullet is not None:
                             self.bullets.add(bullet)
                             self.all_sprites.add(bullet)
-                # TODO(F5): 게임 오버 상태에서 R 키를 누르면 self.reset() 으로 새 판을 시작할 것.
                     if event.key == pygame.K_r and self.game_over:
-                        self.reset()
+                        self.on_title = True
 
     def handle_title_event(self, event):
         """시작 화면에서 난이도를 선택하고 새 판을 시작한다."""
@@ -201,7 +200,7 @@ class Game:
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
         self.draw_text("1: Normal  /  2: Hard", self.font, WHITE, center=(cx, 325))
         self.draw_text(f"Difficulty: {self.difficulty}", self.font, YELLOW, center=(cx, 350))
-        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
+        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Difficulty after game over", "ESC : Quit")
         for i, line in enumerate(controls):
             self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
         if pygame.time.get_ticks() // 500 % 2 == 0:  # 0.5초마다 깜빡임
@@ -213,9 +212,9 @@ class Game:
         cx = WIDTH // 2
         self.draw_text("GAME OVER", self.big_font, RED, center=(cx, HEIGHT // 2 - 80))
         self.draw_text(f"SCORE: {self.score}", self.font, WHITE, center=(cx, HEIGHT // 2 - 10))
-        # TODO(F5): 최고 점수("HIGH SCORE: 300")와 재시작 안내("Press R to restart")도 표시할 것.
+        # 최고 점수와 난이도 선택 화면으로 돌아가는 방법을 표시한다.
         self.draw_text(f"HIGH SCORE: {self.high_score}", self.font, YELLOW, center=(cx, HEIGHT // 2 + 35))
-        self.draw_text("Press R to restart", self.font, WHITE, center=(cx, HEIGHT // 2 + 95))
+        self.draw_text("Press R to choose difficulty", self.font, WHITE, center=(cx, HEIGHT // 2 + 95))
         pass
 
     # ---------------- 게임 루프 ----------------
