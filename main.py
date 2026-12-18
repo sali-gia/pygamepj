@@ -6,6 +6,7 @@ import pygame
 from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
+    ENEMY_SPEED_MIN, ENEMY_SPEED_MAX, ENEMY_SPEED_STEP_MS, ENEMY_SPEED_SCALING,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
 )
 from entities import Background, Player, Enemy
@@ -49,6 +50,7 @@ class Game:
         self.high_score = load_high_score()
         self.running = True
         self.on_title = True  # True 면 시작 화면, SPACE 를 누르면 False 가 되며 게임 시작
+        self.difficulty = "Normal"
         self.reset()
 
     def reset(self):
@@ -61,6 +63,7 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.round_started_ms = pygame.time.get_ticks()
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -70,7 +73,7 @@ class Game:
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
             elif event.type == SPAWN_ENEMY and not self.game_over:
-                enemy = Enemy()
+                enemy = Enemy(*self.enemy_speed_range())
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
@@ -91,15 +94,27 @@ class Game:
                         self.reset()
 
     def handle_title_event(self, event):
-        """시작 화면의 입력: SPACE 면 새 판 시작, ESC 면 종료. (적 생성·발사 없음)"""
+        """시작 화면에서 난이도를 선택하고 새 판을 시작한다."""
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_SPACE:
+            if event.key == pygame.K_1:
+                self.difficulty = "Normal"
+            elif event.key == pygame.K_2:
+                self.difficulty = "Hard"
+            elif event.key == pygame.K_SPACE:
                 self.on_title = False
                 self.reset()
             elif event.key == pygame.K_ESCAPE:
                 self.running = False
 
     # ---------------- 갱신 ----------------
+    def enemy_speed_range(self):
+        """현재 판의 경과 시간에 맞는 새 적의 속도 범위를 반환한다."""
+        elapsed_ms = pygame.time.get_ticks() - self.round_started_ms
+        steps = elapsed_ms // ENEMY_SPEED_STEP_MS
+        speed_step, max_bonus = ENEMY_SPEED_SCALING[self.difficulty]
+        bonus = min(steps * speed_step, max_bonus)
+        return ENEMY_SPEED_MIN + bonus, ENEMY_SPEED_MAX + bonus
+
     def update(self):
         if self.game_over:
             return  # 게임 오버면 화면(배경 포함)을 멈춤.
@@ -180,6 +195,8 @@ class Game:
         self.screen.blit(self.dark_shade, (0, 0))
         self.draw_text(TITLE, self.big_font, YELLOW, center=(cx, 150))
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
+        self.draw_text("1: Normal  /  2: Hard", self.font, WHITE, center=(cx, 325))
+        self.draw_text(f"Difficulty: {self.difficulty}", self.font, YELLOW, center=(cx, 350))
         controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
         for i, line in enumerate(controls):
             self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
