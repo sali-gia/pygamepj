@@ -49,3 +49,6 @@ YELLOW = (255, 220, 0)
 RED = (230, 50, 50)
 HUD_SHADE = (0, 0, 0, 140)
 GAME_OVER_SHADE = (0, 0, 0, 170)
+
+#Issue : 보완[발사쿨타임]
+FIRE_COOLDOWN_MS = 250

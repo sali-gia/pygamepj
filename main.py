@@ -7,6 +7,10 @@ from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
+
+    #Issue : 보완[발사쿨타임]
+    #FIRE_COOLDOWN_MS 는 발사 쿨타임을 밀리초 단위로 나타낸 상수
+    FIRE_COOLDOWN_MS
 )
 from entities import Background, Player, Enemy
 
@@ -62,6 +66,10 @@ class Game:
         self.lives = START_LIVES
         self.game_over = False
 
+        #Issue : 보완[발사쿨타임]
+        #last_shot_ms는 마지막으로 총알을 쏜 시간을 기록하는 변수
+        self.last_shot_ms = None
+
     # ---------------- 입력 ----------------
     def handle_events(self):
         for event in pygame.event.get():
@@ -82,10 +90,21 @@ class Game:
                     if event.key == pygame.K_ESCAPE:
                         self.running = False
                     if event.key == pygame.K_SPACE and not self.game_over:
-                        bullet = self.player.shoot()
-                        if bullet is not None:
-                            self.bullets.add(bullet)
-                            self.all_sprites.add(bullet)
+
+                        #Issue : 보완[발사쿨타임]
+                        #last_shot_ms는 마지막으로 총알을 쏜 시간을 기록하는 변수
+                        #now - self.last_shot_ms >= FIRE_COOLDOWN_MS 조건은
+                        # 현재 시간과 마지막 발사 시간의 차이가 발사 쿨타임 이상인지 확인하는 조건
+                        now = pygame.time.get_ticks()
+                        if (
+                            self.last_shot_ms is None
+                            or now - self.last_shot_ms >= FIRE_COOLDOWN_MS
+                        ):
+                            bullet = self.player.shoot()
+                            if bullet is not None:
+                                self.bullets.add(bullet)
+                                self.all_sprites.add(bullet)
+                                self.last_shot_ms = now
                 # TODO(F5): 게임 오버 상태에서 R 키를 누르면 self.reset() 으로 새 판을 시작할 것.
                     if event.key == pygame.K_r and self.game_over:
                         self.reset()
