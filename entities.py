@@ -104,9 +104,11 @@ class Enemy(pygame.sprite.Sprite):
         self.image = load_frame(*random.choice(ENEMY_FRAMES))
         x = random.randint(0, WIDTH - self.image.get_width())
         self.rect = self.image.get_rect(bottomleft=(x, 0))
+        # 전달받은 속도 범위에서 이 적의 이동 속도를 정한다.
         self.speed = random.uniform(min_speed, max_speed)
         self.y = float(self.rect.y)
 
     def update(self):
+        # 소수점 이동량을 누적하고, rect에는 반올림한 좌표를 넣는다.
         self.y += self.speed
         self.rect.y = round(self.y)
