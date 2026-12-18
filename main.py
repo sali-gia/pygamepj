@@ -6,10 +6,11 @@ import pygame
 from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
+    ENEMY_SPEED_MIN, ENEMY_SPEED_MAX, ENEMY_SPEED_STEP_MS, ENEMY_SPEED_SCALING,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
 
-    #Issue : 보완[발사쿨타임]
-    #FIRE_COOLDOWN_MS 는 발사 쿨타임을 밀리초 단위로 나타낸 상수
+    # Issue : 보완[발사쿨타임]
+    # FIRE_COOLDOWN_MS 는 발사 쿨타임을 밀리초 단위로 나타낸 상수
     FIRE_COOLDOWN_MS
 )
 from entities import Background, Player, Enemy
@@ -53,6 +54,7 @@ class Game:
         self.high_score = load_high_score()
         self.running = True
         self.on_title = True  # True 면 시작 화면, SPACE 를 누르면 False 가 되며 게임 시작
+        self.difficulty = "Normal"
         self.reset()
 
     def reset(self):
@@ -65,9 +67,11 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        # 난이도는 유지하고, 새 판의 경과 시간만 다시 계산한다.
+        self.round_started_ms = pygame.time.get_ticks()
 
-        #Issue : 보완[발사쿨타임]
-        #last_shot_ms는 마지막으로 총알을 쏜 시간을 기록하는 변수
+        # Issue : 보완[발사쿨타임]
+        # last_shot_ms는 마지막으로 총알을 쏜 시간을 기록하는 변수
         # None이면 이 판의 발사 기록이 없어 첫 발을 바로 허용한다.
         self.last_shot_ms = None
 
@@ -79,7 +83,8 @@ class Game:
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
             elif event.type == SPAWN_ENEMY and not self.game_over:
-                enemy = Enemy()
+                # 현재 속도 범위는 지금 생성하는 적에게 적용한다.
+                enemy = Enemy(*self.enemy_speed_range())
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
@@ -88,7 +93,7 @@ class Game:
                 elif event.key == pygame.K_SPACE and not self.game_over:
                     self.try_fire()
                 elif event.key == pygame.K_r and self.game_over:
-                    self.reset()
+                    self.on_title = True
 
     def try_fire(self):
         """쿨타임이 지났으면 총알을 발사한다."""
@@ -104,15 +109,29 @@ class Game:
             self.last_shot_ms = now
 
     def handle_title_event(self, event):
-        """시작 화면의 입력: SPACE 면 새 판 시작, ESC 면 종료. (적 생성·발사 없음)"""
+        """시작 화면에서 난이도를 선택하고 새 판을 시작한다."""
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_SPACE:
+            if event.key == pygame.K_1:
+                self.difficulty = "Normal"
+            elif event.key == pygame.K_2:
+                self.difficulty = "Hard"
+            elif event.key == pygame.K_SPACE:
                 self.on_title = False
                 self.reset()
             elif event.key == pygame.K_ESCAPE:
                 self.running = False
 
     # ---------------- 갱신 ----------------
+    def enemy_speed_range(self):
+        """현재 판의 경과 시간에 맞는 새 적의 속도 범위를 반환한다."""
+        elapsed_ms = pygame.time.get_ticks() - self.round_started_ms
+        # 15초가 모두 지난 구간마다 속도를 한 단계씩 올린다.
+        steps = elapsed_ms // ENEMY_SPEED_STEP_MS
+        speed_step, max_bonus = ENEMY_SPEED_SCALING[self.difficulty]
+        # 난이도별 누적 증가량 상한을 적용한다.
+        bonus = min(steps * speed_step, max_bonus)
+        return ENEMY_SPEED_MIN + bonus, ENEMY_SPEED_MAX + bonus
+
     def update(self):
         if self.game_over:
             return  # 게임 오버면 화면(배경 포함)을 멈춤.
@@ -137,21 +156,12 @@ class Game:
         if collided_enemies:
             self.lives -= len(collided_enemies)
 
+        # 화면 아래로 지나간 적은 없애고 생명을 1 줄인다.
         for enemy in list(self.enemies):
             if enemy.rect.top > HEIGHT:
                 enemy.kill()
                 self.lives -= 1
 
-        if self.lives <= 0:
-            self.end_game()
-
-        # 화면 아래로 지나간 적은 없앨 것.
-        for enemy in list(self.enemies):
-            if enemy.rect.top > HEIGHT:
-                enemy.kill()
-                # TODO(F4): 적이 아래로 지나갔으니 생명을 1 줄일 것.
-                self.lives -= 1
-        # TODO(F4): 생명이 0 이하가 되면 self.end_game() 을 실행할 것.
         if self.lives <= 0:
             self.end_game()
 
@@ -159,7 +169,6 @@ class Game:
         """게임 오버 처리."""
         self.game_over = True
         # TODO(F5): 이번 점수가 최고 점수보다 높으면 self.high_score 를 바꾸고 save_high_score() 로 저장할 것.
-        self.game_over = True
         if self.score > self.high_score:
             self.high_score = self.score
             save_high_score(self.high_score)
@@ -182,7 +191,7 @@ class Game:
         self.screen.blit(self.hud_shade, (0, 0))  # 점수·생명 글자 뒤 어두운 띠
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
         # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
-        self.draw_text(f"SCORE: {self.score}", self.font, WHITE, topleft=(10,10))
+        self.draw_text(f"SCORE: {self.score}", self.font, WHITE, topleft=(10, 10))
         if self.game_over:
             self.draw_game_over()
         pygame.display.flip()
@@ -193,7 +202,9 @@ class Game:
         self.screen.blit(self.dark_shade, (0, 0))
         self.draw_text(TITLE, self.big_font, YELLOW, center=(cx, 150))
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
-        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
+        self.draw_text("1: Normal  /  2: Hard", self.font, WHITE, center=(cx, 325))
+        self.draw_text(f"Difficulty: {self.difficulty}", self.font, YELLOW, center=(cx, 350))
+        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Difficulty after game over", "ESC : Quit")
         for i, line in enumerate(controls):
             self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
         if pygame.time.get_ticks() // 500 % 2 == 0:  # 0.5초마다 깜빡임
@@ -205,10 +216,9 @@ class Game:
         cx = WIDTH // 2
         self.draw_text("GAME OVER", self.big_font, RED, center=(cx, HEIGHT // 2 - 80))
         self.draw_text(f"SCORE: {self.score}", self.font, WHITE, center=(cx, HEIGHT // 2 - 10))
-        # TODO(F5): 최고 점수("HIGH SCORE: 300")와 재시작 안내("Press R to restart")도 표시할 것.
+        # 최고 점수와 난이도 선택 화면으로 돌아가는 방법을 표시한다.
         self.draw_text(f"HIGH SCORE: {self.high_score}", self.font, YELLOW, center=(cx, HEIGHT // 2 + 35))
-        self.draw_text("Press R to restart", self.font, WHITE, center=(cx, HEIGHT // 2 + 95))
-        pass
+        self.draw_text("Press R to choose difficulty", self.font, WHITE, center=(cx, HEIGHT // 2 + 95))
 
     # ---------------- 게임 루프 ----------------
     def step(self):
@@ -227,3 +237,10 @@ class Game:
 if __name__ == "__main__":
     Game().run()
     sys.exit()
+```[cite: 2]
+
+### 저장 후 마무리 명령
+```bash
+git add main.py
+git commit -m "Merge pull request #4 from wuwon8020/pygamepj"
+git push origin main

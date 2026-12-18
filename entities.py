@@ -8,7 +8,7 @@ from settings import (
     ASSET_DIR, WIDTH, HEIGHT,
     PLAYER_FRAME, BULLET_FRAME, ENEMY_FRAMES,
     BACKGROUND_IMAGE, CLOUDS_IMAGE, BACKGROUND_SCALE, BACKGROUND_SPEED, CLOUDS_SPEED,
-    PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX,
+    PLAYER_SPEED, BULLET_SPEED,
 )
 
 _image_cache = {}
@@ -99,12 +99,16 @@ class Bullet(pygame.sprite.Sprite):
 class Enemy(pygame.sprite.Sprite):
     """화면 위에서 나타나 아래로 내려오는 적. 세 종류 중 하나가 무작위로 나온다."""
 
-    def __init__(self):
+    def __init__(self, min_speed, max_speed):
         super().__init__()
         self.image = load_frame(*random.choice(ENEMY_FRAMES))
         x = random.randint(0, WIDTH - self.image.get_width())
         self.rect = self.image.get_rect(bottomleft=(x, 0))
-        self.speed = random.randint(ENEMY_SPEED_MIN, ENEMY_SPEED_MAX)
+        # 전달받은 속도 범위에서 이 적의 이동 속도를 정한다.
+        self.speed = random.uniform(min_speed, max_speed)
+        self.y = float(self.rect.y)
 
     def update(self):
-        self.rect.y += self.speed
+        # 소수점 이동량을 누적하고, rect에는 반올림한 좌표를 넣는다.
+        self.y += self.speed
+        self.rect.y = round(self.y)
