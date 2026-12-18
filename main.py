@@ -85,31 +85,23 @@ class Game:
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
-                # TODO(F2): 스페이스 키를 누르면 self.player.shoot() 으로 총알을 만들어
-                #           self.bullets 와 self.all_sprites 두 그룹에 넣을 것. (게임 오버 중에는 쏘지 않게)
-                elif event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE:
-                        self.running = False
-                    if event.key == pygame.K_SPACE and not self.game_over:
+                elif event.key == pygame.K_SPACE and not self.game_over:
+                    self.try_fire()
+                elif event.key == pygame.K_r and self.game_over:
+                    self.reset()
 
-                        #Issue : 보완[발사쿨타임]
-                        #last_shot_ms는 마지막으로 총알을 쏜 시간을 기록하는 변수
-                        #now - self.last_shot_ms >= FIRE_COOLDOWN_MS 조건은
-                        # 현재 시간과 마지막 발사 시간의 차이가 발사 쿨타임 이상인지 확인하는 조건
-                        now = pygame.time.get_ticks()
-                        if (
-                            self.last_shot_ms is None
-                            or now - self.last_shot_ms >= FIRE_COOLDOWN_MS
-                        ):
-                            bullet = self.player.shoot()
-                            if bullet is not None:
-                                self.bullets.add(bullet)
-                                self.all_sprites.add(bullet)
-                                # 실제 발사 시각만 기록해 연타로 쿨타임이 늘어나지 않게 한다.
-                                self.last_shot_ms = now
-                # TODO(F5): 게임 오버 상태에서 R 키를 누르면 self.reset() 으로 새 판을 시작할 것.
-                    if event.key == pygame.K_r and self.game_over:
-                        self.reset()
+    def try_fire(self):
+        """쿨타임이 지났으면 총알을 발사한다."""
+        now = pygame.time.get_ticks()
+        if self.last_shot_ms is not None and now - self.last_shot_ms < FIRE_COOLDOWN_MS:
+            return
+
+        bullet = self.player.shoot()
+        if bullet is not None:
+            self.bullets.add(bullet)
+            self.all_sprites.add(bullet)
+            # 실제 발사 시각만 기록해 연타로 쿨타임이 늘어나지 않게 한다.
+            self.last_shot_ms = now
 
     def handle_title_event(self, event):
         """시작 화면의 입력: SPACE 면 새 판 시작, ESC 면 종료. (적 생성·발사 없음)"""
